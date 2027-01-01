@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.silver.burble.CustomWordsScreen
 import dev.silver.burble.Dictation
 import dev.silver.burble.InsertionService
 import dev.silver.burble.KeyboardLanguages
@@ -50,6 +51,7 @@ fun BurbleApp() {
 
     val open = { intent: Intent -> context.startActivity(intent) }
     var micAsked by rememberSaveable { mutableStateOf(false) }
+    var showCustomWords by rememberSaveable { mutableStateOf(false) }
     // Survives rotation and the trip to the browser.
     var report by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<Report.Draft?>(null) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { access = Permissions.read(context) }
@@ -70,6 +72,8 @@ fun BurbleApp() {
     if (report != null) LaunchedEffect(Unit) { if (TestAudio.state.value == TestAudio.State.Idle) TestAudio.send(context) }
     if (!settings.onboarded) {
         Onboarding(access, actions, dictation, onDone = { Prefs.update { it.copy(onboarded = true, bubbleOn = true) } })
+    } else if (showCustomWords) {
+        CustomWordsScreen(onBack = { showCustomWords = false })
     } else {
         Home(
             settings = settings,
