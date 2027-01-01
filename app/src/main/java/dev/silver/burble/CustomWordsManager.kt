@@ -6,8 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class CustomWordRule(
-    val find: String,
-    val replace: String,
+    val heard: String,
+    val replacement: String,
     val wholeWord: Boolean = true,
     val ignoreCase: Boolean = true,
     val enabled: Boolean = true
@@ -25,12 +25,12 @@ class CustomWordsManager(context: Context) {
             buildList(arr.length()) {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
-                    val find = obj.optString("find", "").trim()
-                    if (find.isEmpty()) continue
+                    val heard = obj.optString("heard", obj.optString("find", "")).trim()
+                    if (heard.isEmpty()) continue
                     add(
                         CustomWordRule(
-                            find = find,
-                            replace = obj.optString("replace", ""),
+                            heard = heard,
+                            replacement = obj.optString("replacement", obj.optString("replace", "")),
                             wholeWord = obj.optBoolean("wholeWord", true),
                             ignoreCase = obj.optBoolean("ignoreCase", true),
                             enabled = obj.optBoolean("enabled", true)
@@ -44,12 +44,12 @@ class CustomWordsManager(context: Context) {
     fun saveRules(rules: List<CustomWordRule>) {
         val arr = JSONArray()
         for (rule in rules) {
-            val trimmedFind = rule.find.trim()
-            if (trimmedFind.isEmpty()) continue
+            val trimmedHeard = rule.heard.trim()
+            if (trimmedHeard.isEmpty()) continue
             arr.put(
                 JSONObject().apply {
-                    put("find", trimmedFind)
-                    put("replace", rule.replace)
+                    put("heard", trimmedHeard)
+                    put("replacement", rule.replacement)
                     put("wholeWord", rule.wholeWord)
                     put("ignoreCase", rule.ignoreCase)
                     put("enabled", rule.enabled)
@@ -61,7 +61,7 @@ class CustomWordsManager(context: Context) {
 
     fun addOrUpdateRule(rule: CustomWordRule) {
         val current = getRules().toMutableList()
-        val idx = current.indexOfFirst { it.find.equals(rule.find.trim(), ignoreCase = true) }
+        val idx = current.indexOfFirst { it.heard.equals(rule.heard.trim(), ignoreCase = true) }
         if (idx >= 0) {
             current[idx] = rule
         } else {
@@ -70,14 +70,14 @@ class CustomWordsManager(context: Context) {
         saveRules(current)
     }
 
-    fun removeRule(find: String) {
-        val updated = getRules().filterNot { it.find.equals(find.trim(), ignoreCase = true) }
+    fun removeRule(heard: String) {
+        val updated = getRules().filterNot { it.heard.equals(heard.trim(), ignoreCase = true) }
         saveRules(updated)
     }
 
     fun applyToTranscript(text: String): String {
         if (text.isBlank()) return text
-        val rules = getRules().filter { it.enabled && it.find.isNotBlank() }
+        val rules = getRules().filter { it.enabled && it.heard.isNotBlank() }
         if (rules.isEmpty()) return text
 
         var output = text
@@ -89,17 +89,17 @@ class CustomWordsManager(context: Context) {
             }
             val regex = Regex(pattern, options)
             output = regex.replace(output) {
-                MatcherSafeReplacement.escape(rule.replace)
+                MatcherSafeReplacement.escape(rule.replacement)
             }
         }
         return output.replace(Regex("[ \\t]{2,}"), " ").trim()
     }
 
     private fun buildPattern(rule: CustomWordRule): String {
-        val escaped = Regex.escape(rule.find.trim())
+        val escaped = Regex.escape(rule.heard.trim())
         if (!rule.wholeWord) return escaped
 
-        val trimmed = rule.find.trim()
+        val trimmed = rule.heard.trim()
         val startsWord = trimmed.firstOrNull()?.let { it.isLetterOrDigit() } == true
         val endsWord = trimmed.lastOrNull()?.let { it.isLetterOrDigit() } == true
 
@@ -116,6 +116,15 @@ class CustomWordsManager(context: Context) {
     companion object {
         private const val PREFS_NAME = "burble_custom_words"
         private const val KEY_RULES_JSON = "rules_json"
+
+        fun getRules(context: Context): List<CustomWordRule> =
+            CustomWordsManager(context).getRules()
+
+        fun addOrUpdateRule(context: Context, rule: CustomWordRule) =
+            CustomWordsManager(context).addOrUpdateRule(rule)
+
+        fun removeRule(context: Context, heard: String) =
+            CustomWordsManager(context).removeRule(heard)
 
         fun applyToTranscript(context: Context, text: String): String =
             CustomWordsManager(context).applyToTranscript(text)
