@@ -1,3 +1,4 @@
+```kotlin
 package dev.silver.burble
 
 import android.accessibilityservice.AccessibilityService
@@ -589,8 +590,9 @@ class InsertionService : AccessibilityService() {
             Log.d(TAG, "insert fell back: a password field")
             return done(null)
         }
-        if (rewriteOnly) return done(rewrite(node, target, text))
-        connection(node, target)?.let { return done(type(it, node, text, atEnd = false)) }
+        val processed = CustomWordsManager.applyToTranscript(applicationContext, text)
+        if (rewriteOnly) return done(rewrite(node, target, processed))
+        connection(node, target)?.let { return done(type(it, node, processed, atEnd = false)) }
         val rebuilt = node !== target.node
         val start = SystemClock.uptimeMillis()
         // The app asks for the keyboard as its field gets focus. Refused while Burble holds the
@@ -606,13 +608,13 @@ class InsertionService : AccessibilityService() {
                 when {
                     ic != null -> {
                         Log.d(TAG, "insert: the field's input connection came back $waited ms after focusing it (rebuilt: $rebuilt)")
-                        done(type(ic, node, text, atEnd = rebuilt))
+                        done(type(ic, node, processed, atEnd = rebuilt))
                     }
                     waited > REFOCUS_MS -> {
                         Log.d(TAG, "insert: no input connection $waited ms after focusing the field; rewriting its text")
                         // Found again: the text may have changed, or the field gone, while it waited.
                         val now = current(target)
-                        done(if (now == null || now.isPassword) null else rewrite(now, target, text))
+                        done(if (now == null || now.isPassword) null else rewrite(now, target, processed))
                     }
                     else -> main.postDelayed(this, 16)
                 }
@@ -883,3 +885,6 @@ class InsertionService : AccessibilityService() {
             private set
     }
 }
+```[cite: 1]
+
+```
