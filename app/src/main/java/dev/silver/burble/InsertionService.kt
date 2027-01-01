@@ -1,4 +1,3 @@
-```kotlin
 package dev.silver.burble
 
 import android.accessibilityservice.AccessibilityService
@@ -885,6 +884,3 @@ class InsertionService : AccessibilityService() {
             private set
     }
 }
-```[cite: 1]
-
-```
