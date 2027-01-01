@@ -70,6 +70,10 @@ class CustomWordsManager(context: Context) {
         saveRules(current)
     }
 
+    fun addOrUpdateRule(heard: String, replacement: String) {
+        addOrUpdateRule(CustomWordRule(heard = heard, replacement = replacement))
+    }
+
     fun removeRule(heard: String) {
         val updated = getRules().filterNot { it.heard.equals(heard.trim(), ignoreCase = true) }
         saveRules(updated)
@@ -122,6 +126,9 @@ class CustomWordsManager(context: Context) {
 
         fun addOrUpdateRule(context: Context, rule: CustomWordRule) =
             CustomWordsManager(context).addOrUpdateRule(rule)
+
+        fun addOrUpdateRule(context: Context, heard: String, replacement: String) =
+            CustomWordsManager(context).addOrUpdateRule(heard, replacement)
 
         fun removeRule(context: Context, heard: String) =
             CustomWordsManager(context).removeRule(heard)
