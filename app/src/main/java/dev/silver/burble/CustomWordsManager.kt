@@ -88,8 +88,7 @@ class CustomWordsManager(context: Context) {
                 options.add(RegexOption.IGNORE_CASE)
             }
             val regex = Regex(pattern, options)
-            output = regex.replace(output) { match ->
-                // Guard against accidental $ / \ backreference expansion in replacements
+            output = regex.replace(output) {
                 MatcherSafeReplacement.escape(rule.replace)
             }
         }
@@ -100,8 +99,9 @@ class CustomWordsManager(context: Context) {
         val escaped = Regex.escape(rule.find.trim())
         if (!rule.wholeWord) return escaped
 
-        val startsWord = rule.find.trim().firstOrNull()?.let { it.isLetterOrDigit() } == true
-        val endsWord = rule.find.trim().lastOrNull()?.let { it.isLetterOrDigit() } == true
+        val trimmed = rule.find.trim()
+        val startsWord = trimmed.firstOrNull()?.let { it.isLetterOrDigit() } == true
+        val endsWord = trimmed.lastOrNull()?.let { it.isLetterOrDigit() } == true
 
         val prefix = if (startsWord) "(?<![\\p{L}\\p{N}_])" else ""
         val suffix = if (endsWord) "(?![\\p{L}\\p{N}_])" else ""
@@ -116,5 +116,8 @@ class CustomWordsManager(context: Context) {
     companion object {
         private const val PREFS_NAME = "burble_custom_words"
         private const val KEY_RULES_JSON = "rules_json"
+
+        fun applyToTranscript(context: Context, text: String): String =
+            CustomWordsManager(context).applyToTranscript(text)
     }
 }
