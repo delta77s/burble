@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.silver.burble.BubbleShow
+import dev.silver.burble.CustomWordsScreen
 import dev.silver.burble.R
 import dev.silver.burble.Report
 import dev.silver.burble.Settings
@@ -85,15 +87,15 @@ class HomeActions(
 internal const val SOURCE = "https://github.com/T0mSIlver/burble"
 
 /** Home and the pages under it, each opened from the one before it in the stack. */
-enum class Page { HOME, ADVANCED, LANGUAGES, LOOK, ABOUT, LICENCES, LICENCE, REPORT }
+enum class Page { HOME, CUSTOM_WORDS, ADVANCED, LANGUAGES, LOOK, ABOUT, LICENCES, LICENCE, REPORT }
 
 private val PagesSaver = listSaver<List<Page>, String>({ it.map(Page::name) }, { it.map(Page::valueOf) })
 
 /**
- * One screen, laid out as Android's own settings: what's missing first, then the main switch,
- * when the bubble shows, a row to its look, a row to [Advanced], and About. [keyboard] is the
- * keyboard's languages, which dictation follows by default. A [report] opens over About until
- * [HomeActions.closeReport]. [pages] opens pages over home, for screenshots.
+- One screen, laid out as Android's own settings: what's missing first, then the main switch,
+- when the bubble shows, a row to its look, a row to [Advanced], and About. [keyboard] is the
+- keyboard's languages, which dictation follows by default. A [report] opens over About until
+- [HomeActions.closeReport]. [pages] opens pages over home, for screenshots.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -176,6 +178,7 @@ fun Home(
                 item("gap") { Spacer(listItemMotion().size(24.dp)) }
                 item("pages") {
                     Box(listItemMotion()) { Group(listOf(
+                        linkRow(Icons.Outlined.Spellcheck, "Custom Words", "Replace dictated words before insertion") { open(Page.CUSTOM_WORDS) },
                         linkRow(Icons.Outlined.Tune, stringResource(R.string.advanced), null) { open(Page.ADVANCED) },
                         linkRow(Icons.Outlined.Info, stringResource(R.string.section_about), stringResource(R.string.version, version)) { open(Page.ABOUT) },
                     )) }
@@ -186,6 +189,7 @@ fun Home(
     PageStack(stack, onBack = back, Modifier.fillMaxSize()) { p ->
         when (p) {
             Page.HOME -> HomeMain()
+            Page.CUSTOM_WORDS -> CustomWordsScreen(onBack = close(p))
             Page.ADVANCED -> Advanced(settings, keyboard, actions, onLanguages = { open(Page.LANGUAGES) }, onBack = close(p))
             Page.LANGUAGES -> LanguagesScreen(
                 current = settings.languages,
@@ -204,8 +208,8 @@ fun Home(
 }
 
 /**
- * Android 16's main switch: a large card in the primary container while on. Off, the bubble is
- * gone until it is turned back on, here or from the Quick Settings tile.
+- Android 16's main switch: a large card in the primary container while on. Off, the bubble is
+- gone until it is turned back on, here or from the Quick Settings tile.
  */
 @Composable
 private fun MainSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
@@ -231,8 +235,8 @@ private fun MainSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /**
- * What stands between the user and a dictation. A stopped service gets one way back, with the
- * battery exemption second, since a battery saver is the usual reason Android stops it.
+- What stands between the user and a dictation. A stopped service gets one way back, with the
+- battery exemption second, since a battery saver is the usual reason Android stops it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -283,8 +287,8 @@ private fun Missing(label: Int?, detail: Int?, action: Int, onClick: () -> Unit)
 }
 
 /**
- * One tap from home: the version with the automatic update check, the update's details while
- * there is one, report a problem, privacy, licences, source and the disclaimer.
+- One tap from home: the version with the automatic update check, the update's details while
+- there is one, report a problem, privacy, licences, source and the disclaimer.
  */
 @Composable
 private fun About(settings: Settings, update: Updater.State, version: String, actions: HomeActions, onLicences: () -> Unit, onBack: () -> Unit) {
